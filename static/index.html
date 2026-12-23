@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign recognition test page</title>
+<body style="font-family:sans-serif;max-width:640px;margin:auto;padding:16px">
+<video id="v" autoplay playsinline muted style="width:100%"></video>
+<p>Word: <b id="w">-</b> <span id="c"></span></p><p>Sentence: <b id="s"></b></p>
+<button id="clear">Clear</button> <button id="speak">Speak</button>
+<script>
+const c=document.createElement('canvas');c.width=480;c.height=360;
+const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+function send(){c.getContext('2d').drawImage(v,0,0,480,360);c.toBlob(b=>ws.readyState===1&&ws.send(b),'image/jpeg',0.7)}
+ws.onmessage=e=>{const d=JSON.parse(e.data);if(d.word){w.textContent=d.word;document.getElementById('c').textContent=Math.round(d.confidence*100)+'%'}
+if('sentence' in d)s.textContent=d.sentence;setTimeout(send,50)};
+ws.onclose=()=>w.textContent='disconnected (refresh the page)';
+navigator.mediaDevices.getUserMedia({video:true}).then(m=>{v.srcObject=m;v.onplaying=()=>ws.readyState===1?send():ws.onopen=send}).catch(e=>w.textContent=e.message);
+document.getElementById('clear').onclick=()=>ws.send('clear');
+speak.onclick=()=>speechSynthesis.speak(new SpeechSynthesisUtterance(s.textContent));
+</script>
